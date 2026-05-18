@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+  <meta name="apple-mobile-web-app-title" content="Work Planner"/>
+  <meta name="theme-color" content="#1a7a5e"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="icon-192.png"/>
+  <link rel="icon" type="image/png" href="icon.png"/>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet"/>
+  <title>Work Planner</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    body{background:#f0f4f8;font-family:'Nunito','Segoe UI',sans-serif;color:#1c2233;}
+    button,input,textarea{font-family:inherit;}
+    ::-webkit-scrollbar{display:none;}
+    .page{display:none;padding:14px;padding-bottom:80px;}
+    .page.active{display:block;}
+    #header{background:#fff;border-bottom:2px solid #e4eaf4;padding:14px 14px 0;position:sticky;top:0;z-index:100;}
+    #bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1.5px solid #e4eaf4;display:flex;z-index:200;}
+    .nav-btn{flex:1;background:none;border:none;padding:7px 2px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;}
+    .nav-btn span.icon{font-size:18px;}
+    .nav-btn span.lbl{font-size:9px;font-weight:900;color:#aab4cc;}
+    .nav-btn.active span.lbl{color:#1a7a5e;}
+    .nav-btn .dot{width:18px;height:3px;background:#1a7a5e;border-radius:2px;display:none;}
+    .nav-btn.active .dot{display:block;}
+    .tab-bar{display:flex;overflow-x:auto;}
+    .tab{background:none;border:none;border-bottom:3px solid transparent;padding:7px 10px;font-size:11px;font-weight:900;color:#8a96b0;cursor:pointer;white-space:nowrap;flex-shrink:0;}
+    .tab.active{border-bottom-color:#1a7a5e;color:#1a7a5e;}
+    .card{background:#fff;border-radius:16px;border:1.5px solid #e4eaf4;padding:14px;margin-bottom:12px;}
+    .lbl{display:block;font-size:9px;color:#aab4cc;font-weight:900;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;}
+    .pill{display:flex;align-items:center;gap:4px;border-radius:22px;padding:5px 12px;flex-shrink:0;border-width:1.5px;border-style:solid;}
+    .grid7{display:grid;grid-template-columns:repeat(7,1fr);}
+    .cal-head{background:#f5f7fb;border-bottom:1.5px solid #e4eaf4;}
+    .cal-dname{text-align:center;font-size:9px;font-weight:900;color:#aab4cc;padding:7px 0;letter-spacing:1.5px;text-transform:uppercase;}
+    .cal-cell{border-right:1px solid #f2f4fa;border-bottom:1px solid #f2f4fa;min-height:56px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px 3px;cursor:pointer;transition:background .1s;}
+    .cal-cell:last-child{border-right:none;}
+    .day-num{font-size:11px;font-weight:700;color:#2a3252;border-radius:20px;width:20px;height:20px;display:flex;align-items:center;justify-content:center;}
+    .day-num.today{background:#4f86f7;color:#fff;font-weight:900;}
+    .day-num.weekend{color:#4f86f7;}
+    .day-num.today.weekend{background:#4f86f7;color:#fff;}
+    .shift-btn{display:flex;align-items:center;gap:7px;border-radius:11px;padding:9px 10px;cursor:pointer;border-width:1.5px;border-style:solid;background:#f8f9fc;border-color:#e4eaf4;width:100%;}
+    .member-row{display:flex;align-items:center;justify-content:space-between;border-radius:12px;padding:10px 12px;border-width:2px;border-style:solid;margin-bottom:8px;}
+    .sb-btn{border-radius:20px;padding:6px 13px;font-size:12px;font-weight:900;cursor:pointer;border-width:1.5px;border-style:solid;}
+    textarea{width:100%;background:#f8f9fc;border:1.5px solid #e4eaf4;border-radius:12px;padding:12px 14px;font-size:14px;color:#1c2233;resize:none;min-height:58vh;outline:none;line-height:1.7;}
+    input[type=text]{background:#f8f9fc;border:1.5px solid #e4eaf4;border-radius:11px;padding:10px 13px;font-size:13px;color:#1c2233;outline:none;flex:1;}
+    .todo-item{display:flex;align-items:center;gap:10px;background:#f8f9fc;border-radius:12px;padding:11px 13px;margin-bottom:7px;border:1.5px solid #e4eaf4;}
+    .todo-done{background:#f0f9f6;border-color:#a8ddd0;opacity:.75;}
+    .check-btn{width:22px;height:22px;border-radius:50%;border:2px solid #1a7a5e;background:#fff;cursor:pointer;flex-shrink:0;}
+    .check-btn.checked{background:#1a7a5e;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;}
+    .msg-bar{background:#e6f7f3;border:1px solid #a8ddd0;margin:10px 14px 0;border-radius:10px;padding:10px 14px;font-size:13px;color:#1a7a5e;font-weight:800;display:none;}
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <img src="icon-192.png" alt="logo" style="width:38px;height:38px;border-radius:10px;object-fit:contain;" onerror="this.style.display='none'"/>
+      <div>
+        <div style="font-size:9px;letter-spacing:3px;color:#1a7a5e;font-weight:900;text-transform:uppercase;">Team Schedule</div>
+        <div style="font-size:20px;font-weight:900;line-height:1;">Work Planner</div>
+      </div>
+    </div>
+    <button id="sync-btn" onclick="doSync()" style="background:linear-gradient(135deg,#1a7a5e,#22a37c);border:none;border-radius:12px;padding:9px 14px;color:#fff;font-size:12px;font-weight:900;cursor:pointer;">🔄 Sync</button>
+  </div>
+  <div class="tab-bar" id="tab-bar"></div>
+</div>
+
+<div class="msg-bar" id="msg-bar"></div>
+
+<!-- PAGES -->
+<div class="page active" id="page-schedule">
+  <!-- Month nav -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+    <button onclick="prevMonth()" style="background:#f0f4f8;border:1.5px solid #e4eaf4;border-radius:10px;width:36px;height:36px;font-size:20px;cursor:pointer;color:#6a7490;">‹</button>
+    <span id="month-label" style="font-size:19px;font-weight:900;"></span>
+    <button onclick="nextMonth()" style="background:#f0f4f8;border:1.5px solid #e4eaf4;border-radius:10px;width:36px;height:36px;font-size:20px;cursor:pointer;color:#6a7490;">›</button>
+  </div>
+  <!-- Stats -->
+  <div id="stats-row" style="display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;"></div>
+  <!-- Team Standby Panel -->
+  <div class="card">
+    <span class="lbl" id="sb-title">👥 Team Standby — Tap a date to set</span>
+    <div id="team-panel"></div>
+  </div>
+  <!-- Calendar -->
+  <div style="background:#fff;border-radius:18px;border:1.5px solid #e4eaf4;overflow:hidden;margin-bottom:12px;">
+    <div class="grid7 cal-head" id="cal-head"></div>
+    <div class="grid7" id="cal-grid"></div>
+  </div>
+  <!-- Day Detail -->
+  <div id="day-detail" style="display:none;" class="card" style="border:2px solid #e4eaf4;box-shadow:0 4px 24px #00000010;"></div>
+  <!-- Legend -->
+  <div class="card">
+    <span class="lbl">Legend</span>
+    <div id="legend-shifts" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
+    <div style="font-size:10px;color:#aab4cc;font-weight:700;margin-bottom:4px;">Standby dots on calendar:</div>
+    <div id="legend-team" style="display:flex;gap:10px;flex-wrap:wrap;"></div>
+  </div>
+</div>
+
+<div class="page" id="page-notes">
+  <div class="card" style="border-radius:18px;">
+    <div style="font-size:18px;font-weight:900;margin-bottom:4px;">📝 Notes</div>
+    <div style="font-size:11px;color:#aab4cc;margin-bottom:14px;">Auto-saved to device</div>
+    <textarea id="ta-notes" placeholder="Write here..." oninput="saveNote('notes',this.value)"></textarea>
+    <button onclick="clearNote('notes','ta-notes')" style="margin-top:10px;background:none;border:1.5px solid #ffcdd2;border-radius:10px;padding:8px 16px;color:#cc3333;font-size:12px;font-weight:900;cursor:pointer;">🗑 Clear</button>
+  </div>
+</div>
+
+<div class="page" id="page-todo">
+  <div class="card" style="border-radius:18px;">
+    <div style="font-size:18px;font-weight:900;margin-bottom:14px;">✅ To Do List</div>
+    <div style="display:flex;gap:8px;margin-bottom:16px;">
+      <input type="text" id="todo-input" placeholder="Add a task..." onkeydown="if(event.key==='Enter')addTodo()"/>
+      <button onclick="addTodo()" style="background:#1a7a5e;border:none;border-radius:11px;padding:10px 16px;color:#fff;font-size:13px;font-weight:900;cursor:pointer;">+ Add</button>
+    </div>
+    <div id="todo-pending"></div>
+    <div id="todo-done-section" style="display:none;">
+      <span class="lbl" style="margin-top:14px;">Completed</span>
+      <div id="todo-done"></div>
+      <button onclick="clearDone()" style="background:none;border:1.5px solid #ffcdd2;border-radius:10px;padding:7px 14px;color:#cc3333;font-size:12px;font-weight:900;cursor:pointer;margin-top:4px;">🗑 Clear Completed</button>
+    </div>
+    <div id="todo-empty" style="text-align:center;color:#aab4cc;font-size:14px;padding:28px 0;">No tasks yet. Add one above!</div>
+  </div>
+</div>
+
+<div class="page" id="page-site">
+  <div class="card" style="border-radius:18px;">
+    <div style="font-size:18px;font-weight:900;margin-bottom:4px;">🏗️ Site Update</div>
+    <div style="font-size:11px;color:#aab4cc;margin-bottom:14px;">Auto-saved to device</div>
+    <textarea id="ta-site" placeholder="Write here..." oninput="saveNote('site',this.value)"></textarea>
+    <button onclick="clearNote('site','ta-site')" style="margin-top:10px;background:none;border:1.5px solid #ffcdd2;border-radius:10px;padding:8px 16px;color:#cc3333;font-size:12px;font-weight:900;cursor:pointer;">🗑 Clear</button>
+  </div>
+</div>
+
+<div class="page" id="page-pm">
+  <div class="card" style="border-radius:18px;">
+    <div style="font-size:18px;font-weight:900;margin-bottom:4px;">📊 PM Update</div>
+    <div style="font-size:11px;color:#aab4cc;margin-bottom:14px;">Auto-saved to device</div>
+    <textarea id="ta-pm" placeholder="Write here..." oninput="saveNote('pm',this.value)"></textarea>
+    <button onclick="clearNote('pm','ta-pm')" style="margin-top:10px;background:none;border:1.5px solid #ffcdd2;border-radius:10px;padding:8px 16px;color:#cc3333;font-size:12px;font-weight:900;cursor:pointer;">🗑 Clear</button>
+  </div>
+</div>
+
+<div class="page" id="page-email">
+  <div class="card" style="border-radius:18px;">
+    <div style="font-size:18px;font-weight:900;margin-bottom:4px;">📧 Email Notification Note</div>
+    <div style="font-size:11px;color:#aab4cc;margin-bottom:14px;">Auto-saved to device</div>
+    <textarea id="ta-email" placeholder="Write here..." oninput="saveNote('email',this.value)"></textarea>
+    <button onclick="clearNote('email','ta-email')" style="margin-top:10px;background:none;border:1.5px solid #ffcdd2;border-radius:10px;padding:8px 16px;color:#cc3333;font-size:12px;font-weight:900;cursor:pointer;">🗑 Clear</button>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div id="bottom-nav"></div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────
+const TEAM = [
+  { name:"CHELVAN",  color:"#e53935", bg:"#ffebee", initial:"C"  },
+  { name:"MUIZ",     color:"#f9a825", bg:"#fff8e1", initial:"M"  },
+  { name:"MUHAIMIN", color:"#1565c0", bg:"#e3f2fd", initial:"MH" },
+  { name:"KHAIRUL",  color:"#212121", bg:"#f5f5f5", initial:"K"  },
+];
+const SHIFTS = {
+  work:    { label:"Working",  color:"#1a7a5e", bg:"#e6f7f3", border:"#a8ddd0", icon:"💼" },
+  standby: { label:"Standby",  color:"#b05a00", bg:"#fff4e6", border:"#ffc98a", icon:"📡" },
+  off:     { label:"Day Off",  color:"#5a6580", bg:"#f0f2f7", border:"#c8cede", icon:"🌙" },
+  leave:   { label:"Leave",    color:"#b0003a", bg:"#fff0f4", border:"#ffaac5", icon:"✈️" },
+};
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DSHORT = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const PAGES  = [
+  { id:"schedule", label:"Schedule", icon:"📅" },
+  { id:"notes",    label:"Notes",    icon:"📝" },
+  { id:"todo",     label:"To Do",    icon:"✅" },
+  { id:"site",     label:"Site",     icon:"🏗️" },
+  { id:"pm",       label:"PM",       icon:"📊" },
+  { id:"email",    label:"Email",    icon:"📧" },
+];
+
+// ── STATE ─────────────────────────────────────────────────────────
+const now   = new Date();
+let curPage = "schedule";
+let yr      = now.getFullYear();
+let mo      = now.getMonth();
+let selDay  = null;
+
+const ls    = k => { try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch{ return null; } };
+const ss    = (k,v)=> { try{ localStorage.setItem(k,JSON.stringify(v)); }catch{} };
+
+let sched   = ls("ws_sched") || {};
+let notes   = ls("ws_notes") || {};
+let todos   = ls("ws_todos") || [];
+
+// ── HELPERS ───────────────────────────────────────────────────────
+const daysInMonth = (y,m) => new Date(y,m+1,0).getDate();
+const firstDay    = (y,m) => new Date(y,m,1).getDay();
+const dKey  = (y,m,d) => `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+const ord   = n => { const s=["th","st","nd","rd"],v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); };
+const isToday  = d => d===now.getDate()&&mo===now.getMonth()&&yr===now.getFullYear();
+const isWkend  = (d,fd) => { const dow=(fd+d-1)%7; return dow===0||dow===6; };
+const dayData  = d => sched[dKey(yr,mo,d)] || { type:null, note:"", members:{} };
+const saveDay  = (d,data) => { sched[dKey(yr,mo,d)]=data; ss("ws_sched",sched); };
+
+function showMsg(txt) {
+  const bar=document.getElementById("msg-bar");
+  bar.textContent=txt; bar.style.display="block";
+  setTimeout(()=>bar.style.display="none",3000);
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────
+function buildNav() {
+  // Tab bar
+  const tabBar = document.getElementById("tab-bar");
+  tabBar.innerHTML = PAGES.map(p=>`
+    <button class="tab${p.id===curPage?" active":""}" onclick="gotoPage('${p.id}')">${p.icon} ${p.label}</button>
+  `).join("");
+  // Bottom nav
+  const bnav = document.getElementById("bottom-nav");
+  bnav.innerHTML = PAGES.map(p=>`
+    <button class="nav-btn${p.id===curPage?" active":""}" onclick="gotoPage('${p.id}')">
+      <span class="icon">${p.icon}</span>
+      <span class="lbl">${p.label}</span>
+      <div class="dot"></div>
+    </button>
+  `).join("");
+  // Sync button visibility
+  document.getElementById("sync-btn").style.display = curPage==="schedule"?"":"none";
+}
+
+function gotoPage(id) {
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById("page-"+id).classList.add("active");
+  curPage = id;
+  buildNav();
+  if(id==="notes")  document.getElementById("ta-notes").value  = notes.notes||"";
+  if(id==="site")   document.getElementById("ta-site").value   = notes.site||"";
+  if(id==="pm")     document.getElementById("ta-pm").value     = notes.pm||"";
+  if(id==="email")  document.getElementById("ta-email").value  = notes.email||"";
+  if(id==="todo")   renderTodos();
+  window.scrollTo(0,0);
+}
+
+// ── SCHEDULE ──────────────────────────────────────────────────────
+function prevMonth() { mo===0?(yr--,mo=11):mo--; selDay=null; renderSchedule(); }
+function nextMonth() { mo===11?(yr++,mo=0):mo++; selDay=null; renderSchedule(); }
+
+function renderSchedule() {
+  const td     = daysInMonth(yr,mo);
+  const fd     = firstDay(yr,mo);
+
+  // Month label
+  document.getElementById("month-label").innerHTML =
+    `${MONTHS[mo]} <span style="color:#aab4cc;font-weight:600;">${yr}</span>`;
+
+  // Stats
+  const stats = {};
+  Object.keys(SHIFTS).forEach(k=>stats[k]=0);
+  for(let d=1;d<=td;d++){ const t=dayData(d).type; if(t) stats[t]++; }
+  document.getElementById("stats-row").innerHTML = Object.entries(SHIFTS).map(([k,v])=>`
+    <div class="pill" style="background:${v.bg};border-color:${v.border};">
+      <span style="font-size:11px;">${v.icon}</span>
+      <span style="font-size:13px;font-weight:900;color:${v.color};">${stats[k]}</span>
+      <span style="font-size:10px;color:${v.color};opacity:.8;">${v.label}</span>
+    </div>
+  `).join("");
+
+  // Team panel
+  renderTeamPanel();
+
+  // Calendar header
+  document.getElementById("cal-head").innerHTML =
+    DSHORT.map(d=>`<div class="cal-dname">${d}</div>`).join("");
+
+  // Calendar cells
+  let cells = "";
+  for(let i=0;i<fd;i++) cells+=`<div class="cal-cell" style="cursor:default;"></div>`;
+  for(let d=1;d<=td;d++){
+    const data  = dayData(d);
+    const sh    = data.type ? SHIFTS[data.type] : null;
+    const isSel = selDay===d;
+    const last  = (fd+d-1)%7===6;
+    const todayCls = isToday(d)?" today":"";
+    const wkCls    = isWkend(d,fd)?" weekend":"";
+    const sOn   = TEAM.filter(m=>(data.members||{})[m.name]==="on");
+    const sOff  = TEAM.filter(m=>(data.members||{})[m.name]==="off");
+    const dots  = sOn.map(m=>`<div style="width:5px;height:5px;border-radius:50%;background:${m.color};flex-shrink:0;"></div>`).join("")
+                + sOff.map(m=>`<div style="width:5px;height:5px;border-radius:50%;background:#e0e4ef;border:1px solid ${m.color};flex-shrink:0;"></div>`).join("");
+    cells += `
+      <div class="cal-cell"
+        style="background:${isSel?"#e6f7f3":sh?sh.bg:"#fff"};
+               border-right:${last?"none":"1px solid #f2f4fa"};
+               outline:${isSel?"2.5px solid #1a7a5e":isToday(d)?"2.5px solid #4f86f7":"none"};
+               outline-offset:-2px;"
+        onclick="selectDay(${d})">
+        <span class="day-num${todayCls}${wkCls}">${d}</span>
+        ${sh?`<span style="font-size:10px;">${sh.icon}</span>`:""}
+        <div style="display:flex;gap:1.5px;flex-wrap:wrap;justify-content:center;">${dots}</div>
+      </div>`;
+  }
+  document.getElementById("cal-grid").innerHTML = cells;
+
+  // Day detail
+  renderDayDetail();
+
+  // Legend
+  document.getElementById("legend-shifts").innerHTML = Object.entries(SHIFTS).map(([k,v])=>`
+    <div class="pill" style="background:${v.bg};border-color:${v.border};">
+      <span style="font-size:11px;">${v.icon}</span>
+      <span style="font-size:10px;color:${v.color};font-weight:900;">${v.label}</span>
+    </div>
+  `).join("");
+  document.getElementById("legend-team").innerHTML = TEAM.map(m=>`
+    <div style="display:flex;align-items:center;gap:4px;">
+      <div style="width:8px;height:8px;border-radius:50%;background:${m.color};"></div>
+      <span style="font-size:10px;font-weight:800;color:${m.color};">${m.name}</span>
+    </div>
+  `).join("");
+}
+
+function selectDay(d) {
+  selDay = selDay===d ? null : d;
+  renderSchedule();
+}
+
+function renderTeamPanel() {
+  const el    = document.getElementById("team-panel");
+  const title = document.getElementById("sb-title");
+  if(!selDay){
+    title.textContent = "👥 Team Standby — Tap a date to set";
+    el.innerHTML = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        ${TEAM.map(m=>`
+          <div style="display:flex;align-items:center;gap:5px;background:${m.bg};border:1.5px solid ${m.color}50;border-radius:20px;padding:5px 12px;">
+            <div style="width:8px;height:8px;border-radius:50%;background:${m.color};"></div>
+            <span style="font-size:12px;font-weight:900;color:${m.color};">${m.name}</span>
+          </div>`).join("")}
+        <span style="font-size:11px;color:#aab4cc;">← tap a date</span>
+      </div>`;
+    return;
+  }
+  title.textContent = `👥 Team Standby — ${MONTHS[mo]} ${selDay}`;
+  const data = dayData(selDay);
+  el.innerHTML = TEAM.map(m=>{
+    const st = (data.members||{})[m.name];
+    const rowBg    = st==="on" ? m.bg : "#f8f9fc";
+    const rowBdr   = st==="on" ? m.color : st==="off" ? "#ffcdd2" : "#e4eaf4";
+    const stTxt    = st==="on" ? "✅ STANDBY ON" : st==="off" ? "❌ STANDBY OFF" : "— Not set";
+    const stColor  = st==="on" ? m.color : st==="off" ? "#b0003a" : "#aab4cc";
+    const onBg     = st==="on" ? m.color : "#f0f4fa";
+    const onBdr    = st==="on" ? m.color : "#dde2ef";
+    const onColor  = st==="on" ? "#fff" : "#aab4cc";
+    const offBg    = st==="off"? "#ffebee" : "#f0f4fa";
+    const offBdr   = st==="off"? "#e53935" : "#dde2ef";
+    const offColor = st==="off"? "#e53935" : "#aab4cc";
+    return `
+      <div class="member-row" style="background:${rowBg};border-color:${rowBdr};">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:38px;height:38px;border-radius:50%;background:${m.bg};border:2.5px solid ${m.color};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:${m.color};">${m.initial}</div>
+          <div>
+            <div style="font-size:14px;font-weight:900;">${m.name}</div>
+            <div style="font-size:11px;font-weight:700;color:${stColor};">${stTxt}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="sb-btn" style="background:${onBg};border-color:${onBdr};color:${onColor};" onclick="toggleSB('${m.name}','on')">${st==="on"?"ON ✓":"ON"}</button>
+          <button class="sb-btn" style="background:${offBg};border-color:${offBdr};color:${offColor};" onclick="toggleSB('${m.name}','off')">${st==="off"?"OFF ✓":"OFF"}</button>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function toggleSB(name, action) {
+  if(!selDay) return;
+  const data = dayData(selDay);
+  const mem  = {...(data.members||{})};
+  if(mem[name]===action) delete mem[name];
+  else mem[name]=action;
+  data.members=mem;
+  saveDay(selDay,data);
+  renderSchedule();
+}
+
+function renderDayDetail() {
+  const el = document.getElementById("day-detail");
+  if(!selDay){ el.style.display="none"; return; }
+  el.style.display="block";
+  const data = dayData(selDay);
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;">
+      <div>
+        <div style="font-size:9px;color:#aab4cc;font-weight:800;letter-spacing:2px;text-transform:uppercase;">${MONTHS[mo]} ${yr}</div>
+        <div style="font-size:26px;font-weight:900;line-height:1.1;">
+          ${ord(selDay)}
+          ${isToday(selDay)?'<span style="font-size:10px;background:#4f86f7;color:#fff;border-radius:20px;padding:2px 8px;margin-left:8px;font-weight:800;vertical-align:middle;">Today</span>':""}
+        </div>
+      </div>
+      <button onclick="selDay=null;renderSchedule();" style="background:#f0f2f7;border:none;border-radius:10px;width:32px;height:32px;font-size:17px;cursor:pointer;color:#8a96b0;">×</button>
+    </div>
+    <span class="lbl">📋 Shift Type</span>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px;">
+      ${Object.entries(SHIFTS).map(([k,v])=>{
+        const active=data.type===k;
+        return `<button class="shift-btn" style="background:${active?v.bg:"#f8f9fc"};border-color:${active?v.color:"#e4eaf4"};" onclick="setShift('${k}')">
+          <span style="font-size:16px;">${v.icon}</span>
+          <span style="font-size:12px;font-weight:900;color:${active?v.color:"#aab4cc"};">${v.label}</span>
+        </button>`;
+      }).join("")}
+    </div>
+    <span class="lbl">📝 Note</span>
+    <textarea style="min-height:64px;resize:vertical;margin-bottom:14px;border-radius:11px;" placeholder="Add a note for this day..." oninput="setNote(this.value)">${data.note||""}</textarea>
+    <button onclick="clearThisDay()" style="background:none;border:1.5px solid #ffcdd2;border-radius:10px;padding:9px;color:#cc3333;font-size:12px;font-weight:900;cursor:pointer;width:100%;">🗑 Clear This Day</button>
+  `;
+}
+
+function setShift(k) {
+  if(!selDay) return;
+  const data = dayData(selDay);
+  data.type  = data.type===k ? null : k;
+  saveDay(selDay, data);
+  renderSchedule();
+}
+function setNote(val) {
+  if(!selDay) return;
+  const data=dayData(selDay); data.note=val; saveDay(selDay,data);
+}
+function clearThisDay() {
+  if(!selDay) return;
+  saveDay(selDay,{type:null,note:"",members:{}});
+  selDay=null; renderSchedule();
+}
+
+// ── SYNC / EXPORT ─────────────────────────────────────────────────
+function doSync() {
+  const evts=Object.entries(sched).filter(([,d])=>d.type).map(([k,d])=>{
+    const sh=SHIFTS[d.type],[y,m,dd]=k.split("-").map(Number);
+    const desc=[d.note,Object.entries(d.members||{}).map(([n,s])=>`${n}:${s}`).join(", ")].filter(Boolean).join(" | ");
+    return ["BEGIN:VEVENT",`SUMMARY:${sh.icon} ${sh.label}${desc?" - "+desc:""}`,
+      `DTSTART;VALUE=DATE:${y}${String(m).padStart(2,"0")}${String(dd).padStart(2,"0")}`,
+      `DTEND;VALUE=DATE:${y}${String(m).padStart(2,"0")}${String(dd+1).padStart(2,"0")}`,"END:VEVENT"].join("\n");
+  });
+  if(!evts.length){ showMsg("No schedule to export!"); return; }
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//WorkPlanner//EN",...evts,"END:VCALENDAR"].join("\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));
+  a.download="work-schedule.ics"; a.click();
+  showMsg("✅ Exported! Import into your calendar app.");
+}
+
+// ── NOTES ─────────────────────────────────────────────────────────
+function saveNote(key, val) { notes[key]=val; ss("ws_notes",notes); }
+function clearNote(key, taId) {
+  notes[key]=""; ss("ws_notes",notes);
+  document.getElementById(taId).value="";
+}
+
+// ── TO DO ─────────────────────────────────────────────────────────
+function addTodo() {
+  const inp=document.getElementById("todo-input");
+  const t=inp.value.trim(); if(!t) return;
+  todos.push({id:Date.now(),text:t,done:false,date:new Date().toLocaleDateString()});
+  ss("ws_todos",todos); inp.value=""; renderTodos();
+}
+function toggleTodo(id) {
+  todos=todos.map(t=>t.id===id?{...t,done:!t.done}:t);
+  ss("ws_todos",todos); renderTodos();
+}
+function delTodo(id) {
+  todos=todos.filter(t=>t.id!==id);
+  ss("ws_todos",todos); renderTodos();
+}
+function clearDone() {
+  todos=todos.filter(t=>!t.done);
+  ss("ws_todos",todos); renderTodos();
+}
+function renderTodos() {
+  const pend=todos.filter(t=>!t.done), done=todos.filter(t=>t.done);
+  document.getElementById("todo-empty").style.display=todos.length===0?"block":"none";
+  document.getElementById("todo-pending").innerHTML=pend.map(t=>`
+    <div class="todo-item">
+      <button class="check-btn" onclick="toggleTodo(${t.id})"></button>
+      <span style="flex:1;font-size:13px;font-weight:700;">${t.text}</span>
+      <span style="font-size:10px;color:#aab4cc;">${t.date}</span>
+      <button onclick="delTodo(${t.id})" style="background:none;border:none;color:#ccc;font-size:16px;cursor:pointer;">×</button>
+    </div>`).join("");
+  const doneSection=document.getElementById("todo-done-section");
+  doneSection.style.display=done.length>0?"block":"none";
+  document.getElementById("todo-done").innerHTML=done.map(t=>`
+    <div class="todo-item todo-done">
+      <button class="check-btn checked" onclick="toggleTodo(${t.id})">✓</button>
+      <span style="flex:1;font-size:13px;color:#8a96b0;text-decoration:line-through;">${t.text}</span>
+      <button onclick="delTodo(${t.id})" style="background:none;border:none;color:#ccc;font-size:16px;cursor:pointer;">×</button>
+    </div>`).join("");
+}
+
+// ── INIT ──────────────────────────────────────────────────────────
+buildNav();
+renderSchedule();
+
+// Load note textareas
+["notes","site","pm","email"].forEach(k=>{
+  const el=document.getElementById("ta-"+k);
+  if(el) el.value=notes[k]||"";
+});
+
+// Register Service Worker (only on GitHub Pages)
+if('serviceWorker' in navigator && location.hostname === 'chelvan379-glitch.github.io') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/WORK-SCHEDULE/sw.js', { scope: '/WORK-SCHEDULE/' })
+      .then(()=>console.log('SW registered'))
+      .catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
